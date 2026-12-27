@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Three.js Product Swatch &amp; Explode Starter — INTR (3dintr.com)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0d0e0d;
+      color: #f4f4f2;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+    }
+    header a { color: #8da9ff; text-decoration: none; }
+    #stage { flex: 1; position: relative; }
+    .hud {
+      position: absolute;
+      left: 24px;
+      bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: rgba(16, 17, 16, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+    }
+    .swatch.active { border-color: #ffffff; transform: scale(1.12); }
+    button.ctrl {
+      background: #1c1e1d;
+      color: #f4f4f2;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.ctrl.active { background: #2d50d6; border-color: #2d50d6; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>threejs-product-swatch-starter</strong> &middot; Minimal WebGL Configurator Pattern</div>
+    <div>Built by <a href="https://www.3dintr.com/en/services/3d-product-configurator/" target="_blank" rel="noopener">INTR (3dintr.com)</a></div>
+  </header>
+  <div id="stage">
+    <div class="hud">
+      <button class="swatch active" style="background:#d9dce0" data-color="#d9dce0" data-rough="0.28" title="Brushed Titanium"></button>
+      <button class="swatch" style="background:#c59b43" data-color="#c59b43" data-rough="0.22" title="Anodized Brass"></button>
+      <button class="swatch" style="background:#2d50d6" data-color="#2d50d6" data-rough="0.35" title="Cobalt Alloy"></button>
+      <button class="swatch" style="background:#26282a" data-color="#26282a" data-rough="0.45" title="Matte Carbon"></button>
+      <button class="ctrl active" data-view="overview">Overview</button>
+      <button class="ctrl" data-view="top">Top</button>
+      <button class="ctrl" data-view="side">Side</button>
+      <button class="ctrl" id="explodeBtn">Explode View</button>
+    </div>
+  </div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const stage = document.getElementById('stage');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, stage.clientWidth / stage.clientHeight, 0.1, 100);
+    camera.position.set(3.4, 2.2, 3.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+    stage.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(4, 6, 5);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x88aaff, 1.0);
+    rim.position.set(-4, 2, -4);
+    scene.add(rim);
+
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0xd9dce0, metalness: 0.75, roughness: 0.28 });
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x2d50d6, metalness: 0.6, roughness: 0.35 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x1b1d1c, metalness: 0.85, roughness: 0.22 });
+
+    const parts = [
+      { mesh: new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.05, 0.35, 48), shellMat), baseY: -0.35, explodeY: -0.95 },
+      { mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.45, 36), coreMat), baseY: 0.0, explodeY: 0.0 },
+      { mesh: new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 20, 48), ringMat), baseY: 0.22, explodeY: 0.65, rotX: Math.PI / 2 },
+      { mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.22, 48), shellMat), baseY: 0.42, explodeY: 1.25 }
+    ];
+    parts.forEach((p) => {
+      if (p.rotX) p.mesh.rotation.x = p.rotX;
+      p.mesh.position.y = p.baseY;
+      scene.add(p.mesh);
+    });
+
+    let exploded = false;
+    let targetExplode = 0;
+    let currentExplode = 0;
+    const views = {
+      overview: new THREE.Vector3(3.4, 2.2, 3.8),
+      top: new THREE.Vector3(0.01, 4.8, 0.6),
+      side: new THREE.Vector3(4.5, 0.3, 0.01)
+    };
+    let camTarget = null;
+
+    document.querySelectorAll('.swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        shellMat.color.set(btn.dataset.color);
+        shellMat.roughness = Number(btn.dataset.rough);
+      });
+    });
+
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        camTarget = views[btn.dataset.view].clone();
+      });
+    });
+
+    document.getElementById('explodeBtn').addEventListener('click', (e) => {
+      exploded = !exploded;
+      targetExplode = exploded ? 1 : 0;
+      e.currentTarget.classList.toggle('active', exploded);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = stage.clientWidth / stage.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(stage.clientWidth, stage.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      currentExplode += (targetExplode - currentExplode) * 0.1;
+      parts.forEach((p) => {
+        p.mesh.position.y = THREE.MathUtils.lerp(p.baseY, p.explodeY, currentExplode);
+      });
+      if (camTarget) {
+        camera.position.lerp(camTarget, 0.08);
+        if (camera.position.distanceTo(camTarget) < 0.03) camTarget = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

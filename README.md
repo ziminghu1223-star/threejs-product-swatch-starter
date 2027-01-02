@@ -12,7 +12,9 @@ Maintained by **[INTR](https://www.3dintr.com/en/)** — custom interactive 3D w
 
 ## Commercial Services
 Looking for a production build integrated with your website, Shopify store, or B2B quoting workflow?
-- [Custom 3D Product Configurator Development](https://www.3dintr.com/en/services/3d-product-configurator/)
+- [3D Product Configuration Services](https://www.3dintr.com/en/services/3d-product-configurator/)
+- [3D Product Color Selector](https://www.3dintr.com/en/services/3d-product-color-selector/)
+- [Shopify 3D Product Configurator Guide](https://www.3dintr.com/en/blog/shopify-3d-configurator/)
 - [Interactive 3D Product Manuals](https://www.3dintr.com/en/services/interactive-3d-product-manual/)
 - [3D Case Studies](https://www.3dintr.com/en/cases/)
 - Contact: `intr3d@agent.qq.com`
